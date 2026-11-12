@@ -12,7 +12,8 @@ mod commands;
 
 #[tokio::main]
 async fn main() {
-    let token = dotenv::var("TOKEN").expect("missing discord TOKEN");
+    dotenvy::dotenv().expect("missing .env");
+    let token = std::env::var("TOKEN").expect("missing discord TOKEN");
     let intents = GatewayIntents::GUILD_MESSAGES;
 
     let framework = Framework::builder()
