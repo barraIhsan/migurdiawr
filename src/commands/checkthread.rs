@@ -2,6 +2,7 @@ use crate::{Context, Error};
 use poise::CreateReply;
 use serenity::all::{Channel, ChannelType, EditThread};
 
+/// just an internal thing dw ill soon remove this
 #[poise::command(slash_command)]
 pub async fn checkthread(
     ctx: Context<'_>,
