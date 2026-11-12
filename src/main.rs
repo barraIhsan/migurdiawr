@@ -1,7 +1,7 @@
-use poise::{Framework, FrameworkOptions, builtins};
+use poise::{Framework, FrameworkOptions};
 use serenity::all::{ClientBuilder, GatewayIntents};
 
-use crate::commands::{checkthread::checkthread, ping::ping};
+use crate::commands::{checkthread::checkthread, ping::ping, register::register};
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
 type Context<'a> = poise::Context<'a, Data, Error>;
@@ -18,14 +18,12 @@ async fn main() {
 
     let framework = Framework::builder()
         .options(FrameworkOptions {
-            commands: vec![ping(), checkthread()],
+            commands: vec![register(), ping(), checkthread()],
             ..Default::default()
         })
-        .setup(|ctx, ready, framework| {
+        .setup(|_ctx, ready, _framework| {
             Box::pin(async move {
                 println!("{} is online~", ready.user.name);
-
-                builtins::register_globally(ctx, &framework.options().commands).await?;
                 Ok(Data {})
             })
         })
