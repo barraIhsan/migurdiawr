@@ -1,4 +1,4 @@
-use serenity::{builder::CreateEmbed, model::Colour};
+use poise::serenity_prelude::{Colour, CreateEmbed};
 
 use crate::{Context, Error};
 

@@ -1,8 +1,10 @@
 use std::sync::Mutex;
 
-use poise::{Framework, FrameworkOptions};
+use poise::{
+    Framework, FrameworkOptions,
+    serenity_prelude::{ClientBuilder, GatewayIntents},
+};
 use rusqlite::Connection;
-use serenity::all::{ClientBuilder, GatewayIntents};
 
 use crate::commands::{
     anilist::link::link, checkthread::checkthread, ping::ping, register::register,

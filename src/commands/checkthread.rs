@@ -1,6 +1,8 @@
 use crate::{Context, Error};
-use poise::CreateReply;
-use serenity::all::{Channel, ChannelType, EditThread};
+use poise::{
+    CreateReply,
+    serenity_prelude::{Channel, ChannelType, EditThread},
+};
 
 /// just an internal thing dw ill soon remove this
 #[poise::command(slash_command)]

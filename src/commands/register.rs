@@ -1,5 +1,5 @@
 use crate::{Context, Error};
-use serenity::model::id::{GuildId, UserId};
+use poise::serenity_prelude::{GuildId, UserId};
 use std::env;
 
 #[poise::command(prefix_command)]
