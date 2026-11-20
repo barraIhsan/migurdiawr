@@ -8,7 +8,11 @@ use poise::{
 use reqwest::Client;
 use rusqlite::Connection;
 
-use crate::commands::{anilist::link::link, checkthread::checkthread, ping::ping};
+use crate::commands::{
+    anilist::{link::link, whowatches::whowatches},
+    checkthread::checkthread,
+    ping::ping,
+};
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
 type Context<'a> = poise::Context<'a, Data, Error>;
@@ -28,7 +32,7 @@ async fn main() {
 
     let framework = Framework::builder()
         .options(FrameworkOptions {
-            commands: vec![ping(), checkthread(), link()],
+            commands: vec![ping(), checkthread(), link(), whowatches()],
             ..Default::default()
         })
         .setup(|ctx, ready, framework| {
