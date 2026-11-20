@@ -2,19 +2,20 @@ use std::sync::Mutex;
 
 use poise::{
     Framework, FrameworkOptions,
+    samples::register_globally,
     serenity_prelude::{ClientBuilder, GatewayIntents},
 };
+use reqwest::Client;
 use rusqlite::Connection;
 
-use crate::commands::{
-    anilist::link::link, checkthread::checkthread, ping::ping, register::register,
-};
+use crate::commands::{anilist::link::link, checkthread::checkthread, ping::ping};
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
 type Context<'a> = poise::Context<'a, Data, Error>;
 
 struct Data {
     conn: Mutex<Connection>,
+    http: Client,
 }
 
 mod commands;
@@ -23,15 +24,16 @@ mod commands;
 async fn main() {
     dotenvy::dotenv().expect("missing .env");
     let token = std::env::var("TOKEN").expect("missing discord TOKEN");
-    let intents = GatewayIntents::GUILD_MESSAGES;
+    let intents = GatewayIntents::non_privileged();
 
     let framework = Framework::builder()
         .options(FrameworkOptions {
-            commands: vec![register(), ping(), checkthread(), link()],
+            commands: vec![ping(), checkthread(), link()],
             ..Default::default()
         })
-        .setup(|_ctx, ready, _framework| {
+        .setup(|ctx, ready, framework| {
             Box::pin(async move {
+                register_globally(ctx, &framework.options().commands).await?;
                 let conn = Connection::open("migurdiawr.db").expect("Failed to open database!");
 
                 conn.execute(
@@ -49,6 +51,7 @@ async fn main() {
                 println!("{} is online~", ready.user.name);
                 Ok(Data {
                     conn: Mutex::new(conn),
+                    http: Client::new()
                 })
             })
         })

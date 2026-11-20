@@ -1,5 +1,4 @@
 use poise::CreateReply;
-use reqwest::Client;
 use rusqlite::OptionalExtension;
 use serde::Deserialize;
 use serde_json::{Value, from_str, from_value, json};
@@ -52,9 +51,10 @@ pub async fn link(ctx: Context<'_>, username: String) -> Result<(), Error> {
     }
 
     let chat = ctx.say("Getting user data...").await?;
-    let client = Client::new();
     let json = json!({"query": "query($name: String){User(name: $name){id,name,avatar{medium},mediaListOptions{scoreFormat}}}", "variables": {"name": username}});
-    let al_res = client
+    let al_res = ctx
+        .data()
+        .http
         .post("https://graphql.anilist.co")
         .header("Content-Type", "application/json")
         .header("Accept", "application/json")
