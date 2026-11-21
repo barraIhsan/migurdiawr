@@ -5,8 +5,6 @@ use rusqlite::{Connection, Error};
 pub fn migrate(conn: &mut Connection) -> Result<(), Error> {
     let current_version: u32 = conn.pragma_query_one(None, "user_version")?;
 
-    println!("{current_version}");
-
     let mut migration = fs::read_dir(Path::new("migrations"))
         .expect("Failed to read migrations directory")
         .map(|res| res.expect("Failed to read directory migrations").path())

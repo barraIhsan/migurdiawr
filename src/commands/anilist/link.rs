@@ -9,15 +9,8 @@ use crate::{Context, Error};
 struct User {
     id: u32,
     name: String,
-    avatar: Avatar,
     #[serde(rename = "mediaListOptions")]
     mlo: MediaListOptions,
-}
-
-#[derive(Deserialize)]
-struct Avatar {
-    #[serde(rename = "medium")]
-    url: String,
 }
 
 #[derive(Deserialize)]
@@ -51,7 +44,7 @@ pub async fn link(ctx: Context<'_>, username: String) -> Result<(), Error> {
     }
 
     let chat = ctx.say("Getting user data...").await?;
-    let json = json!({"query": "query($name: String){User(name: $name){id,name,avatar{medium},mediaListOptions{scoreFormat}}}", "variables": {"name": username}});
+    let json = json!({"query": "query($name: String){User(name: $name){id,name,mediaListOptions{scoreFormat}}}", "variables": {"name": username}});
     let al_res = ctx
         .data()
         .http
@@ -79,12 +72,11 @@ pub async fn link(ctx: Context<'_>, username: String) -> Result<(), Error> {
     {
         let conn = ctx.data().conn.lock().unwrap();
         conn.execute(
-            "INSERT INTO anilist_users (discord, id, name, avatar, rating) VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT INTO anilist_users (discord, id, name, rating) VALUES (?1, ?2, ?3, ?4)",
             [
-                ctx.author().id.get().to_string(),
+                discord_id.clone(),
                 user.id.to_string(),
                 user.name.clone(),
-                user.avatar.url,
                 user.mlo.format,
             ],
         )?;
