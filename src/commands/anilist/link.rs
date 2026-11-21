@@ -37,7 +37,7 @@ pub async fn link(ctx: Context<'_>, username: String) -> Result<(), Error> {
             .lock()
             .unwrap()
             .query_row(
-                "SELECT name FROM users WHERE discord = ?1",
+                "SELECT name FROM anilist_users WHERE discord = ?1",
                 [&discord_id],
                 |row| row.get::<_, String>(0),
             )
@@ -79,7 +79,7 @@ pub async fn link(ctx: Context<'_>, username: String) -> Result<(), Error> {
     {
         let conn = ctx.data().conn.lock().unwrap();
         conn.execute(
-            "INSERT INTO users (discord, id, name, avatar, rating) VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT INTO anilist_users (discord, id, name, avatar, rating) VALUES (?1, ?2, ?3, ?4, ?5)",
             [
                 ctx.author().id.get().to_string(),
                 user.id.to_string(),

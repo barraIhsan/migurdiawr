@@ -319,7 +319,7 @@ async fn get_anime(
         let placeholders = vec!["?"; discord_ids.len()].join(", ");
         let conn = ctx.data().conn.lock().unwrap();
         let mut stmt = conn.prepare(&format!(
-            "SELECT discord,id,rating FROM users WHERE discord IN ({placeholders})"
+            "SELECT discord,id,rating FROM anilist_users WHERE discord IN ({placeholders})"
         ))?;
 
         stmt.query_map(
