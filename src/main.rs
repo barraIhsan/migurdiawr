@@ -13,6 +13,7 @@ use crate::{
         anilist::{link::link, whowatches::whowatches},
         checkthread::checkthread,
         ping::ping,
+        timestamp::timestamp,
     },
     database::migration::migrate,
 };
@@ -36,7 +37,7 @@ async fn main() {
 
     let framework = Framework::builder()
         .options(FrameworkOptions {
-            commands: vec![ping(), checkthread(), link(), whowatches()],
+            commands: vec![ping(), checkthread(), link(), whowatches(), timestamp()],
             ..Default::default()
         })
         .setup(|ctx, ready, framework| {
