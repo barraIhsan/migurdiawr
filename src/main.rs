@@ -43,7 +43,8 @@ async fn main() {
         .setup(|ctx, ready, framework| {
             Box::pin(async move {
                 register_globally(ctx, &framework.options().commands).await?;
-                let mut conn = Connection::open("migurdiawr.db").expect("Failed to open database!");
+                let mut conn =
+                    Connection::open("data/migurdiawr.db").expect("Failed to open database!");
 
                 migrate(&mut conn).expect("Failed to run database migrations");
 
