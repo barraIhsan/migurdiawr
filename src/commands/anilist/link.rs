@@ -70,8 +70,7 @@ pub async fn link(ctx: Context<'_>, username: String) -> Result<(), Error> {
 
     let user: User = from_value(result.clone())?;
     {
-        let conn = ctx.data().conn.lock().unwrap();
-        conn.execute(
+        ctx.data().conn.lock().unwrap().execute(
             "INSERT INTO anilist_users (discord, id, name, rating) VALUES (?1, ?2, ?3, ?4)",
             [
                 discord_id.clone(),

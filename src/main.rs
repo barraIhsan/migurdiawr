@@ -1,18 +1,13 @@
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
-use poise::{
-    Framework, FrameworkOptions,
-    samples::register_globally,
-    serenity_prelude::{ClientBuilder, GatewayIntents},
-};
-use reqwest::Client;
-use rusqlite::Connection;
+use poise::{Framework, FrameworkOptions, serenity_prelude as serenity};
 
 use crate::{
     commands::{
         anilist::{link::link, whowatches::whowatches},
         checkthread::checkthread,
         ping::ping,
+        register::register,
         timestamp::timestamp,
     },
     database::migration::migrate,
@@ -22,8 +17,23 @@ type Error = Box<dyn std::error::Error + Send + Sync>;
 type Context<'a> = poise::Context<'a, Data, Error>;
 
 struct Data {
-    conn: Mutex<Connection>,
-    http: Client,
+    conn: Mutex<rusqlite::Connection>,
+    http: reqwest::Client,
+}
+
+struct EventHandler;
+
+#[serenity::async_trait]
+impl serenity::EventHandler for EventHandler {
+    async fn dispatch(&self, _ctx: &serenity::Context, event: &serenity::FullEvent) {
+        if let serenity::FullEvent::Ready {
+            data_about_bot: ready,
+            ..
+        } = event
+        {
+            println!("{} is online~", ready.user.name);
+        }
+    }
 }
 
 mod commands;
@@ -32,33 +42,32 @@ mod database;
 #[tokio::main]
 async fn main() {
     dotenvy::dotenv().expect("missing .env");
-    let token = std::env::var("TOKEN").expect("missing discord TOKEN");
-    let intents = GatewayIntents::non_privileged();
+    let token = serenity::Token::from_env("TOKEN").expect("missing discord TOKEN");
+    let intents = serenity::GatewayIntents::non_privileged();
 
-    let framework = Framework::builder()
-        .options(FrameworkOptions {
-            commands: vec![ping(), checkthread(), link(), whowatches(), timestamp()],
-            ..Default::default()
-        })
-        .setup(|ctx, ready, framework| {
-            Box::pin(async move {
-                register_globally(ctx, &framework.options().commands).await?;
-                let mut conn =
-                    Connection::open("data/migurdiawr.db").expect("Failed to open database!");
+    let mut conn =
+        rusqlite::Connection::open("data/migurdiawr.db").expect("Failed to open database!");
+    migrate(&mut conn).expect("Failed to run database migrations");
 
-                migrate(&mut conn).expect("Failed to run database migrations");
+    let options = FrameworkOptions {
+        commands: vec![
+            register(),
+            ping(),
+            checkthread(),
+            link(),
+            whowatches(),
+            timestamp(),
+        ],
+        ..Default::default()
+    };
 
-                println!("{} is online~", ready.user.name);
-                Ok(Data {
-                    conn: Mutex::new(conn),
-                    http: Client::new(),
-                })
-            })
-        })
-        .build();
-
-    let mut client = ClientBuilder::new(token, intents)
-        .framework(framework)
+    let mut client = serenity::ClientBuilder::new(token, intents)
+        .framework(Box::new(Framework::new(options)))
+        .data(Arc::new(Data {
+            conn: Mutex::new(conn),
+            http: reqwest::Client::new(),
+        }))
+        .event_handler(Arc::new(EventHandler))
         .await
         .expect("Failed to create clients");
 

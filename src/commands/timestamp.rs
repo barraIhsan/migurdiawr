@@ -15,8 +15,8 @@ pub async fn timestamp(ctx: Context<'_>, msg: Message) -> Result<(), Error> {
     ctx.defer_ephemeral().await?;
     ctx.say(format!(
         "<t:{}:S> and {} miliseconds",
-        ts.timestamp(),
-        ts.timestamp_subsec_millis()
+        ts.unix_timestamp(),
+        ts.subsec_millisecond()
     ))
     .await?;
     Ok(())

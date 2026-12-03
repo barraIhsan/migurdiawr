@@ -1,11 +1,6 @@
 use std::collections::HashMap;
 
-use poise::{
-    CreateReply,
-    serenity_prelude::{
-        Colour, CreateAutocompleteResponse, CreateEmbed, GuildId, User as UserType, UserId,
-    },
-};
+use poise::{CreateReply, serenity_prelude as serenity};
 use rusqlite::{Error::FromSqlConversionFailure, params_from_iter, types::Type::Text};
 use serde::Deserialize;
 use serde_json::{Value, from_str, from_value, json};
@@ -14,7 +9,7 @@ use crate::{Context, Error};
 
 #[derive(Debug)]
 struct User {
-    discord: UserId,
+    discord: serenity::UserId,
     anilist: u32,
     score_type: String,
 }
@@ -85,7 +80,7 @@ pub async fn whowatches(
     #[autocomplete = "autocomplete_anime"]
     anime: String,
     #[description = "Provide other user to be checked if you're not inside a guild"]
-    other_user: Option<UserType>,
+    other_user: Option<serenity::User>,
 ) -> Result<(), Error> {
     ctx.defer().await?;
     let discord_ids = get_guild_members(ctx, ctx.guild_id(), other_user).await?;
@@ -97,11 +92,11 @@ pub async fn whowatches(
             }
 
             let embed_colour = if let Some(colour) = anime.cover_image.color {
-                Colour::new(
+                serenity::Colour::new(
                     u32::from_str_radix(colour.trim_start_matches("#"), 16).unwrap_or_default(),
                 )
             } else {
-                Colour::new(0x02A9FF)
+                serenity::Colour::new(0x02A9FF)
             };
 
             let mut metadata = vec![];
@@ -180,7 +175,7 @@ pub async fn whowatches(
 
             ctx.send(
                 CreateReply::new().embed(
-                    CreateEmbed::new()
+                    serenity::CreateEmbed::new()
                         .title(anime.search.title.romaji)
                         .url(format!("https://anilist.co/anime/{}", anime.search.id))
                         .description(format!(
@@ -200,7 +195,7 @@ pub async fn whowatches(
                                 .join("\n"),
                             entries
                         ))
-                        .thumbnail(anime.cover_image.url)
+                        .thumbnail(anime.cover_image.url, None)
                         .colour(embed_colour),
                 ),
             )
@@ -209,12 +204,12 @@ pub async fn whowatches(
         Err(e) => {
             ctx.send(
                 CreateReply::new().embed(
-                    CreateEmbed::new()
+                    serenity::CreateEmbed::new()
                         .title("Anime not found")
                         .description(format!(
                             "The search term \"{anime}\" didn't come up any result\n-# Error: {e}",
                         ))
-                        .colour(Colour::new(0xFF073D)),
+                        .colour(serenity::Colour::new(0xFF073D)),
                 ),
             )
             .await?;
@@ -264,9 +259,9 @@ fn format_score(score: f64, score_type: &str) -> Option<String> {
 
 async fn get_guild_members(
     ctx: Context<'_>,
-    guild: Option<GuildId>,
-    other_user: Option<UserType>,
-) -> Result<Vec<UserId>, Error> {
+    guild: Option<serenity::GuildId>,
+    other_user: Option<serenity::User>,
+) -> Result<Vec<serenity::UserId>, Error> {
     let Some(guild) = guild else {
         if let Some(other) = other_user {
             return Ok(vec![ctx.author().id, other.id]);
@@ -279,7 +274,7 @@ async fn get_guild_members(
         .members(ctx.http(), None, None)
         .await?
         .iter()
-        .filter(|user| !user.user.bot)
+        .filter(|user| !user.user.bot())
         .map(|user| user.user.clone().id)
         .collect::<Vec<_>>();
     Ok(members)
@@ -288,7 +283,7 @@ async fn get_guild_members(
 async fn get_anime(
     ctx: Context<'_>,
     anime: String,
-    discord_ids: Vec<UserId>,
+    discord_ids: Vec<serenity::UserId>,
 ) -> Result<(Anime, Vec<User>), Error> {
     // get anime id
     let id: u32 = if let Some(id_data) = anime.strip_prefix("id_") {
@@ -317,7 +312,8 @@ async fn get_anime(
 
     let users: Vec<User> = {
         let placeholders = vec!["?"; discord_ids.len()].join(", ");
-        let conn = ctx.data().conn.lock().unwrap();
+        let data = ctx.data();
+        let conn = data.conn.lock().unwrap();
         let mut stmt = conn.prepare(&format!(
             "SELECT discord,id,rating FROM anilist_users WHERE discord IN ({placeholders})"
         ))?;
@@ -329,7 +325,7 @@ async fn get_anime(
                 let anilist: String = row.get(1)?;
 
                 Ok(User {
-                    discord: UserId::new(
+                    discord: serenity::UserId::new(
                         discord
                             .parse()
                             .map_err(|e| FromSqlConversionFailure(0, Text, Box::new(e)))?,
@@ -387,8 +383,11 @@ async fn search_anime(ctx: Context<'_>, partial: &str) -> Result<Vec<Search>, Er
     Ok(result)
 }
 
-async fn autocomplete_anime(ctx: Context<'_>, partial: &str) -> CreateAutocompleteResponse {
-    let mut response = CreateAutocompleteResponse::new();
+async fn autocomplete_anime<'a>(
+    ctx: Context<'_>,
+    partial: &str,
+) -> serenity::CreateAutocompleteResponse<'a> {
+    let mut response = serenity::CreateAutocompleteResponse::new();
 
     if partial.len() < 2 {
         return response;
@@ -422,10 +421,10 @@ async fn autocomplete_anime(ctx: Context<'_>, partial: &str) -> CreateAutocomple
             title = format!("{}...", title.chars().take(title_limit).collect::<String>());
         }
 
-        response = response.add_string_choice(
+        response = response.add_choice(serenity::AutocompleteChoice::new(
             format!("{}{}{}", title, format, year),
             format!("id_{}", anime.id),
-        );
+        ))
     }
 
     response
