@@ -13,9 +13,9 @@ pub async fn ping(ctx: Context<'_>) -> Result<(), Error> {
     ctx.send(
         CreateReply::default().embed(
             serenity::CreateEmbed::new()
-                .title("ahoy")
-                .color(serenity::Colour::new(0xE64C82))
-                .image("https://c.tenor.com/iGDFKT0wKs0AAAAd/tenor.gif", None),
+                .title("hii im hereee :3")
+                .color(serenity::Colour::new(0x9CA8CD))
+                .image("https://files.barrsan.dev/ping.webp", None),
         ),
     )
     .await?;
