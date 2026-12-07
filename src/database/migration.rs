@@ -14,10 +14,11 @@ pub fn migrate(conn: &mut Connection) -> Result<(), Error> {
     migration.sort();
 
     for path in migration {
-        let version = path
+        let name = path
             .file_stem()
             .expect("Can't get filename")
-            .to_string_lossy()
+            .to_string_lossy();
+        let version = name
             .split("_")
             .next()
             .expect("Can't get migration version number")
@@ -28,12 +29,13 @@ pub fn migrate(conn: &mut Connection) -> Result<(), Error> {
             continue;
         }
 
-        let sql = fs::read_to_string(path).expect("Failed to read migration file");
+        let sql = fs::read_to_string(path.clone()).expect("Failed to read migration file");
         let tx = conn.transaction()?;
 
         tx.execute_batch(&sql)?;
         tx.pragma_update(None, "user_version", version)?;
         tx.commit()?;
+        println!("Successfully applied {}", name)
     }
 
     Ok(())
