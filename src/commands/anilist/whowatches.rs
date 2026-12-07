@@ -39,6 +39,15 @@ struct MediaList {
     score: f64,
     progress: u32,
     repeat: u32,
+    #[serde(rename = "completedAt")]
+    completed: Option<Date>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Date {
+    year: u16,
+    month: u8,
+    day: u8,
 }
 
 #[derive(Debug, Deserialize)]
@@ -150,12 +159,26 @@ pub async fn whowatches(
                                     entry.progress
                                 ),
                                 "PLANNING" => "**Planning**".to_string(),
-                                "COMPLETED" =>
+                                "COMPLETED" => {
+                                    let mut status = String::from("**Completed");
+
                                     if entry.repeat > 0 {
-                                        format!("**Completed {}x**", entry.repeat + 1)
-                                    } else {
-                                        "**Completed**".to_string()
-                                    },
+                                        status.push_str(
+                                            &format!(" {}x", entry.repeat + 1).to_string(),
+                                        );
+                                    }
+                                    status.push_str("**");
+                                    if let Some(completed) = &entry.completed {
+                                        status.push_str(
+                                            &format!(
+                                                " ({}-{:02}-{:02})",
+                                                completed.year, completed.month, completed.day
+                                            )
+                                            .to_string(),
+                                        );
+                                    }
+                                    status
+                                }
                                 _ => "**Unknown**".to_string(),
                             },
                             if let Some(score) =
@@ -341,7 +364,7 @@ async fn get_anime(
     };
 
     // get anime data + who watch given the ids
-    let json = json!({"query":"query($id:Int!,$user_ids:[Int!]!){Media(id:$id,type:ANIME){id,title{romaji,english},format,coverImage{extraLarge,color},episodes,season,seasonYear,nextAiringEpisode{episode},weightedScore,status}Page(page:1,perPage:50){mediaList(mediaId:$id,userId_in:$user_ids){userId,status,score,progress,repeat}}}","variables":{"id":id,"user_ids":users.iter().map(|user| user.anilist).collect::<Vec<_>>()}});
+    let json = json!({"query":"query($id:Int!,$user_ids:[Int!]!){Media(id:$id,type:ANIME){id,title{romaji,english},format,coverImage{extraLarge,color},episodes,season,seasonYear,nextAiringEpisode{episode},weightedScore,status}Page(page:1,perPage:50){mediaList(mediaId:$id,userId_in:$user_ids){userId,status,score,progress,repeat,completedAt{year,month,day}}}}","variables":{"id":id,"user_ids":users.iter().map(|user| user.anilist).collect::<Vec<_>>()}});
 
     let al_res = ctx
         .data()
